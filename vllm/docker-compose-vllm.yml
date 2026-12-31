@@ -1,10 +1,20 @@
+# 当前测试机：2× RTX 3090，暂无 NVLink（PCIe / NODE）。
+# Qwen4 / Qwen3.8 用环境变量切换，见 vllm/.env.example 与 serve.sh。
+# 双卡：NVIDIA_VISIBLE_DEVICES=0,1 VLLM_TP_SIZE=2；无 NVLink 时保持 NCCL_P2P_DISABLE=1。
+# 宿主机 8000 已被 quant API 占用，对外端口用 8100。
 services:
   vllm:
-    image: vllm/vllm-openai:latest
+    image: vllm/vllm-openai:v0.36.0
+    env_file:
+      - path: .env
+        required: false
     container_name: vllm
     restart: on-failure
+    ipc: host
+    shm_size: 16gb
+    ulimits:
+      memlock: -1
 
-    # GPU 支持（Docker >= 20.10）
     deploy:
       resources:
         reservations:
@@ -14,23 +24,44 @@ services:
               capabilities: [gpu]
 
     environment:
-      # 如需限制使用哪几张卡，可改成 "0,1"
-      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-0,1}
       - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - NVIDIA_DISABLE_REQUIRE=true
+      - NCCL_P2P_DISABLE=${NCCL_P2P_DISABLE:-1}
+      - NCCL_CUMEM_ENABLE=${NCCL_CUMEM_ENABLE:-0}
+      - NCCL_P2P_LEVEL=${NCCL_P2P_LEVEL:-}
+      - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-0}
+      - VLLM_NO_USAGE_STATS=${VLLM_NO_USAGE_STATS:-1}
+      - VLLM_USE_RUST_FRONTEND=${VLLM_USE_RUST_FRONTEND:-1}
+      - VLLM_MODEL_FAMILY=${VLLM_MODEL_FAMILY:-qwen3.8}
+      - VLLM_TP_SIZE=${VLLM_TP_SIZE:-2}
+      - VLLM_MAX_MODEL_LEN=${VLLM_MAX_MODEL_LEN:-32768}
+      - VLLM_MAX_NUM_SEQS=${VLLM_MAX_NUM_SEQS:-8}
+      - VLLM_MAX_NUM_BATCHED_TOKENS=${VLLM_MAX_NUM_BATCHED_TOKENS:-1024}
+      - VLLM_GPU_MEMORY_UTILIZATION=${VLLM_GPU_MEMORY_UTILIZATION:-0.90}
+      - VLLM_CPU_OFFLOAD_GB=${VLLM_CPU_OFFLOAD_GB:-8}
+      - VLLM_KV_CACHE_DTYPE=${VLLM_KV_CACHE_DTYPE:-fp8}
+      - VLLM_SPECULATIVE_MTP=${VLLM_SPECULATIVE_MTP:-1}
+      - VLLM_MODEL_DIR=${VLLM_MODEL_DIR:-Qwen3.8-27B-INT4}
+      - VLLM_SERVED_MODEL_NAME=${VLLM_SERVED_MODEL_NAME:-qwen3.8-27b-int4}
+
+    devices:
+      - /dev/nvidia-caps/nvidia-cap1:/dev/nvidia-caps/nvidia-cap1
+      - /dev/nvidia-caps/nvidia-cap2:/dev/nvidia-caps/nvidia-cap2
+
+    networks:
+      - support-net
 
     ports:
-      - "8000:9955"
+      - "${VLLM_HOST_PORT:-8100}:8000"
 
     volumes:
-      - /home/adminer/20260114vllm/vllm_models:/models:ro
+      - ${VLLM_MODELS_HOST_PATH:-./vllm_models}:/models:ro
+      - ./serve.sh:/opt/vllm-serve/serve.sh:ro
 
-    command: >
-      --model /models/Qwen2.5-7B-Instruct
-      --host 0.0.0.0
-      --port 8000
-      --tensor-parallel-size 2
-      --dtype auto
-      --max-model-len 4096
-      --gpu-memory-utilization 0.90
-      --swap-space 16
-      --disable-log-stats
+    entrypoint: ["/bin/bash", "/opt/vllm-serve/serve.sh"]
+
+networks:
+  support-net:
+    external: true
+    name: g-support-net

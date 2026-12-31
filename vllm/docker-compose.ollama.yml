@@ -15,6 +15,11 @@ services:
       - support-net
     ports:
       - "11434:11434"
+    # 驱动 580 的 NVML 依赖 nvidia-caps。toolkit 1.18 的 --gpus 不会挂这两项，
+    # 容器里 nvidia-smi / CUDA 初始化会失败，模型就会整段掉到 CPU。
+    devices:
+      - /dev/nvidia-caps/nvidia-cap1:/dev/nvidia-caps/nvidia-cap1
+      - /dev/nvidia-caps/nvidia-cap2:/dev/nvidia-caps/nvidia-cap2
     volumes:
       - ./local_ollama:/root/.ollama
     restart: on-failure

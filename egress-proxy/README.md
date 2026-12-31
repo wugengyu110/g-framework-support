@@ -43,7 +43,7 @@ docker compose up -d egress-proxy
 
 HTTP 代理地址（给 g-framework）：
 
-- 容器内：`http://egress-proxy:7897`
+- 配置里仍写 `http://egress-proxy:7897`（与宿主机映射端口一致）。容器内访问时 g-framework 会改写到 v2rayA 实际监听的 `egress-proxy:20171`。
 - 宿主机本机调试：`http://127.0.0.1:7897`
 
 ## 对接 g-framework

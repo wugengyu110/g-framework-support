@@ -15,7 +15,7 @@ g-framework 外围支撑服务编排仓：Docker Compose、薄适配 shim、业�
 | `alist/` | Alist WebDAV（同机 `g-support-net`，`http://alist:5244/dav/`；不暴露公网；见 `alist/README.md`） |
 | `g_ppt/` | PPT 渲染服务（原独立仓迁入） |
 | `indextts2/` | IndexTTS2 compose + g_media 兼容 shim（唯一 TTS 栈） |
-| `vllm/` | 仅 ollama / vllm compose |
+| `vllm/` | ollama / vllm compose。运维与上下文测试见 [`vllm/README.md`](./vllm/README.md)、[`vllm/context-test.md`](./vllm/context-test.md) |
 
 ## 前置
 
@@ -34,7 +34,10 @@ docker compose up -d egress-proxy   # 可选：网页配置代理，见 egress-p
 docker compose up -d alist          # 可选：同机 WebDAV + 阿里云盘 Open（勿公网暴露），见 alist/README.md
 docker compose up -d g-ppt
 docker compose up -d indextts2
+docker compose up -d vllm
 ```
+
+vLLM 启停、双卡窗口（暂无 NVLink）、单人/多人差异：见 **[`vllm/README.md`](./vllm/README.md)**。2026-12-30 单卡 / 双卡实测见 **[`vllm/context-test.md`](./vllm/context-test.md)**。
 
 在 `docker-compose.yml` 中取消注释 `./indextts2/docker-compose.yml` 的 `include` 后，也可在仓库根目录用 `docker compose up -d indextts2` 启停；否则进入 `indextts2/` 执行 `docker compose up -d`。
 
@@ -46,6 +49,7 @@ docker compose up -d indextts2
 
 - `indextts2/voices/*.wav` + 已提交的 `catalog.json`
 - `vllm/vllm_models/`、`vllm/local_ollama/`
+- 内网镜像包：`g-framework/部署包/vllm/`（`docker load` 用的 tar，不入 Git）
 - `g_ppt/assets/` 上传/演示素材
 
 ## 已部署其它 TTS 时的清理（同机 / WAN）

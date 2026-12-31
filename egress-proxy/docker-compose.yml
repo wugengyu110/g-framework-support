@@ -2,7 +2,8 @@
 # 启动：在 support 仓根目录  docker compose up -d egress-proxy
 #
 # 面板：http://<宿主机>:2017  （首次打开自注册管理员）
-# HTTP 代理：容器内 egress-proxy:7897（映射到 v2rayA 的 20171）
+# HTTP 代理：v2rayA 在容器内监听 20171；宿主机映射为 7897。
+# g-framework 配置仍写 egress-proxy:7897，容器内会改写到 20171。
 services:
   egress-proxy:
     image: mzz2017/v2raya:latest

@@ -35,7 +35,7 @@ services:
           devices:
             - driver: nvidia
               # 仅跑 IndexTTS2 时可改为 ["0"]；默认挂第二张卡
-              device_ids: ["1"]
+              device_ids: ["0"]
               capabilities: [gpu]
 
 networks:
